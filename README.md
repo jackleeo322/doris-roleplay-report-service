@@ -1,16 +1,23 @@
-# Doris Roleplay Report Service
+# Doris 报告任务服务
 
-Railway 部署步骤：
+替换 Railway 服务的 `server.js` 和 `package.json` 后重新部署。
 
-1. 在同一 Railway Project 中新增 **PostgreSQL** 服务；Railway 会为本服务提供 `DATABASE_URL`。
-2. 从 GitHub 部署本仓库。
-3. 在服务 Variables 中配置：
-   - `DEEPSEEK_API_KEY`（Secret）
-   - `DEEPSEEK_BASE_URL=https://api.deepseek.com`
-   - `DEEPSEEK_REPORT_MODEL=deepseek-v4-pro`
-   - `REPORT_SERVICE_SECRET`（随机长字符串，Secret）
-   - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
-4. 在 Settings → Networking 生成 Public Domain。
-5. 用 `GET /health` 检查服务；站点将通过 Bearer `REPORT_SERVICE_SECRET` 调用 `/v1/report-jobs`。
+## 必填变量
 
-服务接收完整原始逐字稿并在后台一次性调用 DeepSeek，最长等待 180 秒；任务与报告持久化在 PostgreSQL 中。
+- `DATABASE_URL`
+- `REPORT_SERVICE_SECRET`
+- `DEEPSEEK_API_KEY`
+- `DEEPSEEK_REPORT_MODEL=deepseek-v4-pro`
+
+可选：`DEEPSEEK_BASE_URL`、`REPORT_TIMEOUT_MS=300000`、`LOG_FILE=/app/data/report-service.log`。
+
+## 持久化日志
+
+在 Railway 给**报告服务本身**添加 Volume，并挂载到 `/app/data`。部署后在 Console 执行：
+
+```bash
+tail -n 200 /app/data/report-service.log
+tail -f /app/data/report-service.log
+```
+
+日志记录任务接收、开始、DeepSeek 请求与返回、重试、完成和失败；不会记录密钥或逐字稿正文。
